@@ -31,7 +31,7 @@ public record ReviewResponse(
 			review.getId(),
 			review.getStatus(),
 			review.isProhibitedWordFlag(),
-			review.getUser().getUniversity().getName(),
+			review.getUser().getUniversityName(),
 			review.getContent(),
 			review.getUser().getNickname(),
 			review.getRating(),

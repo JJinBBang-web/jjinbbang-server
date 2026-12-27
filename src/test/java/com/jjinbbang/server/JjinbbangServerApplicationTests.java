@@ -73,6 +73,7 @@ class JjinbbangServerApplicationTests {
 		"SPRING_SESSION",
 		"SPRING_SESSION_ATTRIBUTES",
 		"universities",
+		"user_agreements",
 		"users"
 	);
 
@@ -109,7 +110,7 @@ class JjinbbangServerApplicationTests {
 		assertThat(entityManagerFactory.getMetamodel().getEntities())
 			.allSatisfy(entity -> assertThat(entity.getJavaType().getPackageName()).endsWith(".entity"));
 		assertThat(entityManagerFactory.getMetamodel().getEmbeddables())
-			.hasSize(6)
+			.hasSize(7)
 			.allSatisfy(embeddable -> assertThat(embeddable.getJavaType().getPackageName()).endsWith(".id"));
 	}
 

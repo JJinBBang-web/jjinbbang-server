@@ -23,6 +23,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import com.jjinbbang.server.admin.review.dto.response.ReviewDetailResponse;
+import com.jjinbbang.server.admin.review.dto.response.ReviewResponse;
 import com.jjinbbang.server.domain.review.entity.Review;
 import com.jjinbbang.server.domain.review.repository.ReviewRepository;
 import com.jjinbbang.server.domain.review.type.ReviewStatus;
@@ -212,6 +214,28 @@ class ReviewSpecificationsTest {
 
 		assertThat(page.getContent()).isEmpty();
 		assertThat(page.getTotalElements()).isZero();
+	}
+
+	@Test
+	@DisplayName("학교 인증 전인 작성자의 리뷰도 목록과 상세에 나오고, 학교 필터를 걸면 빠진다")
+	void 학교가_없는_작성자의_리뷰도_조회한다() {
+		// given
+		Long reviewId = insertReview(insertUser(null), "학교 인증 전 리뷰", LocalDateTime.now());
+
+		// when
+		Page<Review> all = reviewRepository.findAll(
+			ReviewSpecifications.withFilters(null, null, null, null, false), PageRequest.of(0, 10));
+		Page<Review> filtered = reviewRepository.findAll(
+			ReviewSpecifications.withFilters(null, List.of("부산대학교"), null, null, false), PageRequest.of(0, 10));
+
+		// then
+		assertThat(all.getContent()).extracting(Review::getId).containsExactly(reviewId);
+		assertThat(all.getTotalElements()).isEqualTo(1);
+		assertThat(ReviewResponse.of(all.getContent().getFirst(), 0).schoolName()).isNull();
+		assertThat(filtered.getContent()).isEmpty();
+
+		Review detail = reviewRepository.findDetailById(reviewId).orElseThrow();
+		assertThat(ReviewDetailResponse.of(detail, List.of(), List.of(), List.of()).schoolName()).isNull();
 	}
 
 	private Long insertUniversity(String name) {

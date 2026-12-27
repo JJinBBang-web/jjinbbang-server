@@ -64,8 +64,9 @@ public final class ReviewSpecifications {
 				}
 			} else {
 				// 데이터 쿼리: ReviewResponse가 매번 schoolName·userName을 내려줘야 해서 항상 fetch한다.
+				// 학교 인증 전인 작성자는 학교가 비어 있으므로 LEFT로 가져온다.
 				FetchParent<Review, User> userFetch = root.fetch(Review_.user, JoinType.INNER);
-				universityJoin = userFetch.fetch(User_.university, JoinType.INNER);
+				universityJoin = userFetch.fetch(User_.university, JoinType.LEFT);
 			}
 
 			List<Predicate> predicates = new ArrayList<>();

@@ -30,7 +30,8 @@ import com.jjinbbang.server.admin.moderation.type.ReportStatus;
  * <p>{@code r.user}가 {@code LEFT JOIN}인 것은 {@code reports.user_id}가 nullable이기 때문이다.
  * <b>무엇이 그 null을 만드는지는 아직 확정되지 않았다</b> — 회원 탈퇴는 소프트 삭제라
  * ({@code users.deleted_at}) 행이 남으므로 그것만으로는 null이 되지 않고, V2에는 탈퇴·삭제 흐름 자체가 없다.
- * 리뷰 작성자({@code rv.user})와 그 학교는 둘 다 {@code NOT NULL}이라 내부 조인이다.
+ * 리뷰 작성자({@code rv.user})는 {@code NOT NULL}이라 내부 조인이고, 그 학교는 학교 인증 전이면
+ * 비어 있어 {@code LEFT JOIN}이다.
  *
  * <p>소프트 삭제된 유저·리뷰는 <b>의도적으로 걸러내지 않는다.</b> 어드민이 "이 신고가 정당한가"를
  * 판단하려면 신고자와 대상 리뷰가 보여야 한다. 걸러내면 신고만 남고 무엇을 신고한 건지 알 수 없다.
@@ -62,7 +63,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 		SELECT r FROM Report r
 		JOIN FETCH r.review rv
 		JOIN FETCH rv.user ru
-		JOIN FETCH ru.university
+		LEFT JOIN FETCH ru.university
 		LEFT JOIN FETCH r.user
 		WHERE rv.id IN :reviewIds
 		ORDER BY r.createdAt ASC, r.id ASC
@@ -73,7 +74,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 		SELECT r FROM Report r
 		JOIN FETCH r.review rv
 		JOIN FETCH rv.user ru
-		JOIN FETCH ru.university
+		LEFT JOIN FETCH ru.university
 		LEFT JOIN FETCH r.user
 		WHERE rv.id IN :reviewIds
 		AND r.status = :status

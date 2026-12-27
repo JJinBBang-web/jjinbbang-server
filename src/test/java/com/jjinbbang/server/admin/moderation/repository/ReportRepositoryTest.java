@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import com.jjinbbang.server.admin.moderation.dto.response.ReportReviewResponse;
 import com.jjinbbang.server.admin.moderation.entity.Report;
 import com.jjinbbang.server.admin.moderation.type.ReportStatus;
 
@@ -158,6 +159,27 @@ class ReportRepositoryTest {
 
 		// then
 		assertThat(reports).extracting(Report::getId).containsExactly(pending);
+	}
+
+	@Test
+	@Transactional
+	@DisplayName("학교 인증 전인 작성자의 리뷰에 달린 신고도 조회한다")
+	void 학교가_없는_작성자의_신고도_조회한다() {
+		// given
+		userId = insertUser(null);
+		Long review = insertReview("학교 인증 전 리뷰");
+		Long report = insertReport(review, ReportStatus.PENDING, at(1));
+
+		// when
+		List<Report> all = reportRepository.findAllWithReviewByReviewIdIn(List.of(review));
+		List<Report> pending = reportRepository.findAllWithReviewByReviewIdInAndStatus(
+			List.of(review), ReportStatus.PENDING
+		);
+
+		// then
+		assertThat(all).extracting(Report::getId).containsExactly(report);
+		assertThat(pending).extracting(Report::getId).containsExactly(report);
+		assertThat(ReportReviewResponse.from(all).schoolName()).isNull();
 	}
 
 	private LocalDateTime at(int hour) {
