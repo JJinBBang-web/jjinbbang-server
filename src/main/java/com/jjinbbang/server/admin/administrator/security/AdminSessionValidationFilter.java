@@ -14,6 +14,7 @@ import com.jjinbbang.server.admin.administrator.exception.AdminAuthenticationErr
 import com.jjinbbang.server.admin.administrator.repository.AdminRepository;
 import com.jjinbbang.server.admin.administrator.type.AdminStatus;
 import com.jjinbbang.server.global.error.ErrorCode;
+import com.jjinbbang.server.global.security.SecurityErrorResponseWriter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

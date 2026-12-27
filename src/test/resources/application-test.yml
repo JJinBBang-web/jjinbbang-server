@@ -5,6 +5,10 @@ spring:
   flyway:
     enabled: true
 
+app:
+  token:
+    secret: test-only-secret-0123456789-0123456789
+
 logging:
   level:
     root: warn
