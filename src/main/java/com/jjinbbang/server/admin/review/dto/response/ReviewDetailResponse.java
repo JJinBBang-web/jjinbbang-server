@@ -60,7 +60,7 @@ public record ReviewDetailResponse(
 		return new ReviewDetailResponse(
 			review.getId(),
 			review.getStatus(),
-			user.getUniversity().getName(),
+			user.getUniversityName(),
 			review.isProhibitedWordFlag(),
 			review.getRating(),
 			review.getCreatedAt(),
