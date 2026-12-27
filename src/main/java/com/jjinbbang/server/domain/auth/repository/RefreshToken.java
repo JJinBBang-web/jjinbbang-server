@@ -3,8 +3,6 @@ package com.jjinbbang.server.domain.auth.repository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -16,10 +14,9 @@ record RefreshToken(String sessionId, String value) {
 	private static final Pattern FORMAT = Pattern.compile("([\\w-]{22})\\.[\\w-]{43}");
 	private static final int SESSION_ID_BYTES = 16;
 	private static final int SECRET_BYTES = 32;
-	private static final SecureRandom RANDOM = new SecureRandom();
 
 	static RefreshToken create() {
-		return createFor(randomText(SESSION_ID_BYTES));
+		return createFor(RandomToken.ofBytes(SESSION_ID_BYTES));
 	}
 
 	static Optional<RefreshToken> parse(String value) {
@@ -44,12 +41,6 @@ record RefreshToken(String sessionId, String value) {
 	}
 
 	private static RefreshToken createFor(String sessionId) {
-		return new RefreshToken(sessionId, sessionId + "." + randomText(SECRET_BYTES));
-	}
-
-	private static String randomText(int bytes) {
-		byte[] value = new byte[bytes];
-		RANDOM.nextBytes(value);
-		return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
+		return new RefreshToken(sessionId, sessionId + "." + RandomToken.ofBytes(SECRET_BYTES));
 	}
 }

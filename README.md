@@ -87,6 +87,26 @@ OIDC는 `app.auth.oidc-enabled=true`인 운영 프로파일에서만 활성화�
 `memory`는 Redis 없이 동작하지만 서버를 재시작하면 모든 회원의 로그인이 풀리고,
 서버를 여러 대로 늘릴 수 없다. 배포 환경에서는 `redis`를 사용한다.
 
+### 카카오 로그인과 가입
+
+| API | 하는 일 |
+| --- | --- |
+| `POST /api/auth/kakao` | 웹 로그인. `code`, `redirectUri` |
+| `POST /api/auth/kakao/native` | 앱 로그인. 카카오 SDK의 `accessToken` |
+| `POST /api/auth/signup` | 약관 동의와 가입. `signupToken`, `agreements` |
+| `POST /api/auth/refresh` | 토큰 재발급 |
+| `POST /api/auth/logout` | 현재 기기 로그아웃 |
+
+- 필수 약관 동의 기록이 없으면 로그인 응답의 `status`가 `TERMS_REQUIRED`이고
+  10분 동안 쓸 수 있는 `signupToken`을 준다. 가입을 마쳐야 회원이 만들어진다.
+- 웹은 리프레시 토큰을 HttpOnly 쿠키로, 앱은 응답 본문으로 받는다. 쿠키는
+  `SameSite=Lax`이므로 프론트와 API는 같은 상위 도메인을 써야 한다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_APP_ID` | 카카오 앱 설정. 없으면 카카오 로그인만 쓸 수 없다 |
+| `WEB_ALLOWED_ORIGINS` | API를 부를 수 있는 프론트 주소. 쉼표로 구분 |
+
 ## 패키지 구조
 
 ```

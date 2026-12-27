@@ -2,17 +2,16 @@ package com.jjinbbang.server.global.security;
 
 import java.util.List;
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -34,11 +33,15 @@ import lombok.RequiredArgsConstructor;
  * 전부 맡고 있어, 이 체인만 앞에 세우면 관리자 쪽 설정은 바꿀 필요가 없다.
  */
 @Configuration
+@EnableConfigurationProperties(WebClientProperties.class)
 @RequiredArgsConstructor
 public class ServiceSecurityConfig implements WebMvcConfigurer {
 
+	private static final String AUTH_API = "/api/auth/**";
+
 	private final SecurityErrorResponseWriter responseWriter;
 	private final ActiveUserChecker activeUserChecker;
+	private final WebClientProperties webClientProperties;
 
 	@Bean
 	@Order(1)
@@ -50,14 +53,17 @@ public class ServiceSecurityConfig implements WebMvcConfigurer {
 
 		http
 			.securityMatcher(serviceApi())
+			.cors(cors -> cors.configurationSource(new WebClientCorsConfigurationSource(webClientProperties)))
 			.authorizeHttpRequests(authorize -> authorize
+				.requestMatchers(AUTH_API).permitAll()
 				// 로그인 없이 여는 API 는 이 줄 위에 requestMatchers(...).permitAll() 로 추가한다.
 				.anyRequest().authenticated()
 			)
 			.oauth2ResourceServer(resourceServer -> resourceServer
+				.bearerTokenResolver(bearerTokenResolver())
 				.jwt(jwt -> jwt
 					.decoder(jwtDecoder)
-					.jwtAuthenticationConverter(this::authenticateActiveUser)
+					.jwtAuthenticationConverter(new ActiveUserAuthenticationConverter(activeUserChecker))
 				)
 				.authenticationEntryPoint(entryPoint)
 				.accessDeniedHandler(accessDeniedHandler)
@@ -81,12 +87,14 @@ public class ServiceSecurityConfig implements WebMvcConfigurer {
 		resolvers.add(new CurrentUserArgumentResolver());
 	}
 
-	/** 서명과 만료를 통과한 토큰이라도, 탈퇴했거나 없는 회원이면 인증 실패(401)로 처리한다. */
-	private AbstractAuthenticationToken authenticateActiveUser(Jwt jwt) {
-		if (!activeUserChecker.isActive(Long.valueOf(jwt.getSubject()))) {
-			throw new InvalidBearerTokenException("Inactive user");
-		}
-		return new JwtAuthenticationToken(jwt, List.of());
+	/**
+	 * 인증 API 에서는 액세스 토큰을 보지 않는다. 만료된 토큰이 헤더에 붙어 와도 재발급과
+	 * 로그아웃이 401 로 막히지 않게 하기 위해서다.
+	 */
+	private static BearerTokenResolver bearerTokenResolver() {
+		RequestMatcher authApi = PathPatternRequestMatcher.withDefaults().matcher(AUTH_API);
+		BearerTokenResolver delegate = new DefaultBearerTokenResolver();
+		return request -> authApi.matches(request) ? null : delegate.resolve(request);
 	}
 
 	private static RequestMatcher serviceApi() {

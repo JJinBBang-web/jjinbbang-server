@@ -63,3 +63,14 @@ app:
     access-token-ttl: 30m
     refresh-token-ttl: 30d
     refresh-token-grace: 10s
+  # 값이 없으면 서버는 켜지고 카카오 로그인만 쓸 수 없다.
+  kakao:
+    rest-api-key: ${KAKAO_REST_API_KEY:}
+    client-secret: ${KAKAO_CLIENT_SECRET:}
+    app-id: ${KAKAO_APP_ID:}
+    token-uri: https://kauth.kakao.com/oauth/token
+    token-info-uri: https://kapi.kakao.com/v1/user/access_token_info
+    user-info-uri: https://kapi.kakao.com/v2/user/me
+  web:
+    # API 를 부를 수 있는 프론트 주소. 쉼표로 구분한다.
+    allowed-origins: ${WEB_ALLOWED_ORIGINS:}
