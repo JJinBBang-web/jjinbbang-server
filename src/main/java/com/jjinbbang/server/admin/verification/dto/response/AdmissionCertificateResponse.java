@@ -25,7 +25,7 @@ public record AdmissionCertificateResponse(
 			certificate.getId(),
 			certificate.getUser().getId(),
 			certificate.getUrl(),
-			certificate.getUser().getUniversity().getName(),
+			certificate.getUser().getUniversityName(),
 			certificate.getCreatedAt(),
 			certificate.getUser().getCreatedAt().toLocalDate(),
 			maskEmail(certificate.getUser().getUniversityEmail()),

@@ -49,7 +49,7 @@ public record AdmissionCertificateListResponse(
 				certificate.getCreatedAt(),
 				certificate.getUser().getId(),
 				isReuploaded,
-				certificate.getUser().getUniversity().getName()
+				certificate.getUser().getUniversityName()
 			);
 		}
 	}
