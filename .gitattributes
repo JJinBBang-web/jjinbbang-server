@@ -1,5 +1,6 @@
-# 저장소 안에는 LF 로 저장하고 체크아웃할 때 각자 OS 에 맞게 내보낸다.
-* text=auto
+# 저장소와 작업 트리 모두 LF 로 둔다. OS 의 core.autocrlf 설정과 상관없이 같은 줄바꿈으로 체크아웃된다.
+# Windows 에서 CRLF 로 내보내면 파일 내용을 LF 문자열과 비교하는 테스트(CiWorkflowContractTest 등)가 깨진다.
+* text=auto eol=lf
 
 # 아래는 Spring Initializr 기본값 (특정 규칙이 위 * 규칙을 덮는다)
 /gradlew text eol=lf
