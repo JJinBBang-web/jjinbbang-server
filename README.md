@@ -81,8 +81,8 @@ OIDC는 `app.auth.oidc-enabled=true`인 운영 프로파일에서만 활성화�
 | 환경 변수 | 설명 |
 | --- | --- |
 | `JWT_SECRET` | 액세스 토큰 서명 키, 32바이트 이상. 로컬 외에는 필수 |
-| `TOKEN_STORE` | 리프레시 토큰을 둘 곳. `memory`(기본값) 또는 `redis` |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `TOKEN_STORE=redis`일 때 사용 |
+| `TOKEN_STORE` | 리프레시 토큰을 둘 곳. `memory` 또는 `redis`. 기본값은 local·test 가 `memory`, dev·prod 가 `redis` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `TOKEN_STORE=redis`일 때 사용. dev·prod 는 `REDIS_HOST`·`REDIS_PASSWORD` 가 없으면 기동하지 않는다 |
 
 `memory`는 Redis 없이 동작하지만 서버를 재시작하면 모든 회원의 로그인이 풀리고,
 서버를 여러 대로 늘릴 수 없다. 배포 환경에서는 `redis`를 사용한다.

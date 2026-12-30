@@ -3,6 +3,11 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  data:
+    redis:
+      # 기본값을 두지 않는다. 빠지면 localhost 로 붙으려다 첫 로그인 요청에서야 실패하므로 기동 시점에 막는다.
+      host: ${REDIS_HOST}
+      password: ${REDIS_PASSWORD}
   security:
     oauth2:
       client:
@@ -38,6 +43,9 @@ management:
         enabled: true
 
 app:
+  token:
+    # 서버가 여러 대이고 롤링 배포로 Pod 가 바뀌므로 memory 를 기본값으로 두지 않는다.
+    store: ${TOKEN_STORE:redis}
   auth:
     oidc-enabled: true
     admin-group: ${AUTHENTIK_ADMIN_GROUP:jjinbbang-backoffice-admins}
