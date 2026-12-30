@@ -66,12 +66,33 @@ OIDC는 `app.auth.oidc-enabled=true`인 운영 프로파일에서만 활성화�
 `/api/admin/auth/me`이며, 프론트엔드 연동 시 `ADMIN_LOGIN_SUCCESS_URI`로
 화면 경로를 지정할 수 있다.
 
+## 사용자 토큰 인증
+
+- 사용자 API(`/api/**`)는 `Authorization: Bearer {액세스 토큰}` 헤더로 인증한다.
+  관리자 API(`/api/admin/**`)는 기존 세션 방식을 그대로 쓴다.
+- 모든 사용자 API는 기본적으로 로그인이 필요하다. 로그인 없이 여는 경로는
+  `ServiceSecurityConfig`에 추가한다.
+- 컨트롤러에서는 `@CurrentUser Long userId`로 로그인한 회원의 ID를 받는다.
+  비로그인도 허용하는 API는 `@CurrentUser(required = false)`를 쓴다.
+- 탈퇴했거나 없는 회원의 토큰은 인증 단계에서 401로 거부한다.
+- 액세스 토큰은 30분, 리프레시 토큰은 30일이다. 리프레시 토큰은 쓸 때마다
+  교체한다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `JWT_SECRET` | 액세스 토큰 서명 키, 32바이트 이상. 로컬 외에는 필수 |
+| `TOKEN_STORE` | 리프레시 토큰을 둘 곳. `memory` 또는 `redis`. 기본값은 local·test 가 `memory`, dev·prod 가 `redis` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `TOKEN_STORE=redis`일 때 사용. dev·prod 는 `REDIS_HOST`·`REDIS_PASSWORD` 가 없으면 기동하지 않는다 |
+
+`memory`는 Redis 없이 동작하지만 서버를 재시작하면 모든 회원의 로그인이 풀리고,
+서버를 여러 대로 늘릴 수 없다. 배포 환경에서는 `redis`를 사용한다.
+
 ## 패키지 구조
 
 ```
 com.jjinbbang.server
-├── global/       횡단 관심사 (응답·예외)
-├── domain/       서비스 도메인 (building, review, agency, map, user, content, common)
+├── global/       횡단 관심사 (응답·예외·보안)
+├── domain/       서비스 도메인 (auth, building, review, agency, map, user, content, common)
 └── admin/        어드민 도메인 (administrator, verification, moderation, dashboard)
 ```
 

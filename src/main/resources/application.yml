@@ -20,6 +20,14 @@ spring:
     locations: classpath:db/migration
     clean-disabled: true
     validate-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      # Redis 는 템플릿으로만 쓴다. JPA 리포지토리와 섞여 스캔되지 않게 끈다.
+      repositories:
+        enabled: false
   session:
     timeout: 8h
     jdbc:
@@ -38,3 +46,20 @@ server:
         name: JJINBBANG_ADMIN_SESSION
         http-only: true
         same-site: lax
+
+management:
+  health:
+    redis:
+      # Redis 가 없거나 멈춰도 관리자 기능과 조회는 쓸 수 있으므로 서버 상태에 반영하지 않는다.
+      enabled: false
+
+# 사용자 토큰. 관리자 로그인은 세션을 쓰므로 해당하지 않는다.
+app:
+  token:
+    # memory: Redis 없이 동작한다. 재시작하면 로그인이 풀리고 서버를 여러 대로 늘릴 수 없다.
+    # redis: 배포 환경에서 쓴다.
+    store: ${TOKEN_STORE:memory}
+    secret: ${JWT_SECRET}
+    access-token-ttl: 30m
+    refresh-token-ttl: 30d
+    refresh-token-grace: 10s

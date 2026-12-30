@@ -114,6 +114,14 @@ class JjinbbangServerApplicationTests {
 	}
 
 	@Test
+	@DisplayName("Redis 없이도 서버가 켜지고 상태 확인이 정상으로 나온다")
+	void startsWithoutRedis() throws Exception {
+		mockMvc.perform(get("/actuator/health"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("UP"));
+	}
+
+	@Test
 	@DisplayName("OIDC 설정이 없는 환경에서도 관리자 API는 기본 거부된다")
 	void adminApiIsDeniedWithoutOidcConfiguration() throws Exception {
 		mockMvc.perform(get("/api/admin/auth/me"))

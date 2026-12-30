@@ -1,4 +1,4 @@
-package com.jjinbbang.server.admin.administrator.security;
+package com.jjinbbang.server.global.security;
 
 import java.io.IOException;
 

@@ -7,6 +7,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 import com.jjinbbang.server.admin.administrator.exception.AdminAuthenticationErrorCode;
+import com.jjinbbang.server.global.security.SecurityErrorResponseWriter;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
