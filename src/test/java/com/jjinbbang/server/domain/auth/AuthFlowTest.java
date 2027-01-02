@@ -10,6 +10,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,6 +55,8 @@ class AuthFlowTest {
 	private static final String COOKIE = "JJINBBANG_REFRESH_TOKEN";
 	private static final String ALL_REQUIRED =
 		"{\"AGE_14\":true,\"TERMS_OF_SERVICE\":true,\"PRIVACY_POLICY\":true}";
+	private static final String ALL_WITH_MARKETING =
+		"{\"AGE_14\":true,\"TERMS_OF_SERVICE\":true,\"PRIVACY_POLICY\":true,\"MARKETING\":true}";
 	/** 로그인이 필요한 없는 주소. 인증을 통과하면 404, 못 하면 401 이다. */
 	private static final String PROTECTED = "/api/not-exists";
 
@@ -168,6 +178,54 @@ class AuthFlowTest {
 	}
 
 	@Test
+	@DisplayName("이미 가입한 회원이 남은 임시 토큰으로 다시 가입하면 동의 기록은 그대로 두고 로그인만 한다")
+	void duplicateSignUpKeepsAgreements() throws Exception {
+		// given
+		String webToken = read(webLogin(), "$.data.signupToken");
+		String appToken = read(appLogin(), "$.data.signupToken");
+		signUp(webToken, ALL_WITH_MARKETING).andExpect(status().isOk());
+		List<Map<String, Object>> agreements = agreements("123");
+
+		// when
+		ResultActions duplicated = signUp(appToken, ALL_REQUIRED).andExpect(status().isOk());
+
+		// then
+		assertThat(agreements("123")).hasSize(4).isEqualTo(agreements);
+		assertThat(count("users")).isEqualTo(1);
+		assertAuthenticated(read(duplicated, "$.data.accessToken"));
+		refreshByBody(read(duplicated, "$.data.refreshToken")).andExpect(status().isOk());
+	}
+
+	@Test
+	@DisplayName("웹과 앱에서 동시에 가입하면 먼저 끝난 요청의 동의 기록이 남는다")
+	void concurrentSignUpKeepsFirstAgreements() throws Exception {
+		try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+			for (int round = 0; round < 10; round++) {
+				// given: 지운 회원과 같은 ID 를 다시 넣으면 DB 잠금이 달라지므로 매번 새 계정을 쓴다
+				String kakaoId = "concurrent-" + round;
+				given(kakaoClient.getUserByCode("code", "https://www.example.com/callback"))
+					.willReturn(new KakaoUser(kakaoId, null));
+				given(kakaoClient.getUserByAccessToken("kakao-token")).willReturn(new KakaoUser(kakaoId, null));
+				String webToken = read(webLogin(), "$.data.signupToken");
+				String appToken = read(appLogin(), "$.data.signupToken");
+				CyclicBarrier start = new CyclicBarrier(2);
+
+				// when: 각 요청이 끝난 직후의 동의 기록을 남긴다
+				List<Future<List<Map<String, Object>>>> futures = executor.invokeAll(List.of(
+					signUpAndReadAgreements(start, webToken, ALL_WITH_MARKETING, kakaoId),
+					signUpAndReadAgreements(start, appToken, ALL_REQUIRED, kakaoId)));
+
+				// then: 먼저 끝난 요청이 본 기록이 나중 요청 뒤에도 바뀌지 않는다
+				List<Map<String, Object>> agreements = agreements(kakaoId);
+				assertThat(agreements).hasSize(4);
+				assertThat(futures.get(0).get()).isEqualTo(agreements);
+				assertThat(futures.get(1).get()).isEqualTo(agreements);
+				assertThat(count("users")).isEqualTo(round + 1);
+			}
+		}
+	}
+
+	@Test
 	@DisplayName("탈퇴한 회원은 로그인할 수 없고, 가입 도중에 탈퇴해도 막는다")
 	void withdrawnUser() throws Exception {
 		// given
@@ -239,6 +297,24 @@ class AuthFlowTest {
 			"{\"signupToken\":\"%s\",\"agreements\":%s}".formatted(signupToken, agreements));
 	}
 
+	private Callable<List<Map<String, Object>>> signUpAndReadAgreements(
+		CyclicBarrier start, String signupToken, String agreements, String kakaoId
+	) {
+		return () -> {
+			start.await();
+			signUp(signupToken, agreements).andExpect(status().isOk());
+			return agreements(kakaoId);
+		};
+	}
+
+	private ResultActions refreshByBody(String refreshToken) throws Exception {
+		return postJson("/api/auth/refresh", refreshBody(refreshToken));
+	}
+
+	private static String refreshBody(String refreshToken) {
+		return "{\"refreshToken\":\"" + refreshToken + "\"}";
+	}
+
 	private ResultActions postJson(String path, String body) throws Exception {
 		return mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body));
 	}
@@ -250,6 +326,14 @@ class AuthFlowTest {
 
 	private static String read(ResultActions result, String path) throws Exception {
 		return JsonPath.read(result.andReturn().getResponse().getContentAsString(), path);
+	}
+
+	private List<Map<String, Object>> agreements(String kakaoId) {
+		return jdbcTemplate.queryForList("""
+			SELECT a.user_id, a.type, a.agreed, a.agreed_at
+			FROM user_agreements a JOIN users u ON u.id = a.user_id
+			WHERE u.provider_id = ? ORDER BY a.type
+			""", kakaoId);
 	}
 
 	private int count(String table) {
