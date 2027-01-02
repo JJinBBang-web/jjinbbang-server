@@ -73,6 +73,7 @@ class JjinbbangServerApplicationTests {
 		"SPRING_SESSION",
 		"SPRING_SESSION_ATTRIBUTES",
 		"universities",
+		"user_agreements",
 		"users"
 	);
 
@@ -109,8 +110,16 @@ class JjinbbangServerApplicationTests {
 		assertThat(entityManagerFactory.getMetamodel().getEntities())
 			.allSatisfy(entity -> assertThat(entity.getJavaType().getPackageName()).endsWith(".entity"));
 		assertThat(entityManagerFactory.getMetamodel().getEmbeddables())
-			.hasSize(6)
+			.hasSize(7)
 			.allSatisfy(embeddable -> assertThat(embeddable.getJavaType().getPackageName()).endsWith(".id"));
+	}
+
+	@Test
+	@DisplayName("Redis 없이도 서버가 켜지고 상태 확인이 정상으로 나온다")
+	void startsWithoutRedis() throws Exception {
+		mockMvc.perform(get("/actuator/health"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("UP"));
 	}
 
 	@Test

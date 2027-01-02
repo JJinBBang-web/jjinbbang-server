@@ -21,7 +21,6 @@ import com.jjinbbang.server.admin.verification.entity.AdmissionCertificate;
 import com.jjinbbang.server.admin.verification.exception.AdmissionCertificateErrorCode;
 import com.jjinbbang.server.admin.verification.repository.AdmissionCertificateRepository;
 import com.jjinbbang.server.admin.verification.type.AdmissionCertificateStatus;
-import com.jjinbbang.server.domain.common.entity.University;
 import com.jjinbbang.server.domain.user.entity.User;
 import com.jjinbbang.server.domain.user.repository.UserRepository;
 import com.jjinbbang.server.global.error.BusinessException;
@@ -193,14 +192,12 @@ class AdmissionCertificateServiceTest {
 	) {
 		AdmissionCertificate certificate = mock(AdmissionCertificate.class);
 		User user = mock(User.class);
-		University university = mock(University.class);
 
 		when(certificate.getId()).thenReturn(certificateId);
 		when(certificate.getCreatedAt()).thenReturn(createdAt);
 		when(certificate.getUser()).thenReturn(user);
 		when(user.getId()).thenReturn(userId);
-		when(user.getUniversity()).thenReturn(university);
-		when(university.getName()).thenReturn(schoolName);
+		when(user.getUniversityName()).thenReturn(schoolName);
 
 		return certificate;
 	}

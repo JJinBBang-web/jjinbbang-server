@@ -4,6 +4,14 @@ spring:
     username: ${DB_USERNAME:jjinbbang}
     password: ${DB_PASSWORD:jjinbbang}
 
+app:
+  token:
+    # 로컬에서만 쓰는 값이다. dev · prod 는 JWT_SECRET 이 없으면 기동하지 않는다.
+    secret: ${JWT_SECRET:local-only-secret-do-not-use-anywhere-else}
+  web:
+    allowed-origins: ${WEB_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+    secure-cookie: false
+
 logging:
   level:
     root: info

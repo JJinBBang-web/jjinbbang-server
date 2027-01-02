@@ -66,12 +66,56 @@ OIDC는 `app.auth.oidc-enabled=true`인 운영 프로파일에서만 활성화�
 `/api/admin/auth/me`이며, 프론트엔드 연동 시 `ADMIN_LOGIN_SUCCESS_URI`로
 화면 경로를 지정할 수 있다.
 
+## 사용자 토큰 인증
+
+- 사용자 API(`/api/**`)는 `Authorization: Bearer {액세스 토큰}` 헤더로 인증한다.
+  관리자 API(`/api/admin/**`)는 기존 세션 방식을 그대로 쓴다.
+- 모든 사용자 API는 기본적으로 로그인이 필요하다. 로그인 없이 여는 경로는
+  `ServiceSecurityConfig`에 추가한다.
+- 컨트롤러에서는 `@CurrentUser Long userId`로 로그인한 회원의 ID를 받는다.
+  비로그인도 허용하는 API는 `@CurrentUser(required = false)`를 쓴다.
+- 탈퇴했거나 없는 회원의 토큰은 인증 단계에서 401로 거부한다.
+- 액세스 토큰은 30분, 리프레시 토큰은 30일이다. 리프레시 토큰은 쓸 때마다
+  교체한다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `JWT_SECRET` | 액세스 토큰 서명 키, 32바이트 이상. 로컬 외에는 필수 |
+| `TOKEN_STORE` | 리프레시 토큰을 둘 곳. `memory`(기본값) 또는 `redis` |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `TOKEN_STORE=redis`일 때 사용 |
+
+`memory`는 Redis 없이 동작하지만 서버를 재시작하면 모든 회원의 로그인이 풀리고,
+서버를 여러 대로 늘릴 수 없다. 배포 환경에서는 `redis`를 사용한다.
+
+### 카카오 로그인과 가입
+
+| API | 하는 일 |
+| --- | --- |
+| `POST /api/auth/kakao` | 웹 로그인. `code`, `redirectUri` |
+| `POST /api/auth/kakao/native` | 앱 로그인. 카카오 SDK의 `accessToken` |
+| `POST /api/auth/signup` | 약관 동의와 가입. `signupToken`, `agreements` |
+| `POST /api/auth/refresh` | 토큰 재발급 |
+| `POST /api/auth/logout` | 현재 기기 로그아웃 |
+
+- 필수 약관 동의 기록이 없으면 로그인 응답의 `status`가 `TERMS_REQUIRED`이고
+  10분 동안 쓸 수 있는 `signupToken`을 준다. 가입을 마쳐야 회원이 만들어진다.
+- 웹은 리프레시 토큰을 HttpOnly 쿠키로, 앱은 응답 본문으로 받는다. 쿠키는
+  `SameSite=Lax`이므로 프론트와 API는 같은 상위 도메인을 써야 한다.
+- 재발급과 로그아웃에서 웹은 쿠키로, 앱은 본문의 `refreshToken`으로 토큰을 보낸다.
+  둘 다 보내면 400(`MULTIPLE_REFRESH_TOKENS`)으로 거절하고 두 로그인을 모두 유지한다.
+- 이미 가입한 회원이 가입을 다시 요청하면 기존 약관 동의는 바꾸지 않고 로그인만 한다.
+
+| 환경 변수 | 설명 |
+| --- | --- |
+| `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_APP_ID` | 카카오 앱 설정. 없으면 카카오 로그인만 쓸 수 없다 |
+| `WEB_ALLOWED_ORIGINS` | API를 부를 수 있는 프론트 주소. 쉼표로 구분 |
+
 ## 패키지 구조
 
 ```
 com.jjinbbang.server
-├── global/       횡단 관심사 (응답·예외)
-├── domain/       서비스 도메인 (building, review, agency, map, user, content, common)
+├── global/       횡단 관심사 (응답·예외·보안)
+├── domain/       서비스 도메인 (auth, building, review, agency, map, user, content, common)
 └── admin/        어드민 도메인 (administrator, verification, moderation, dashboard)
 ```
 

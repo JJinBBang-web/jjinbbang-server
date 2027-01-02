@@ -27,7 +27,7 @@ public record ReportReviewResponse(
 
 		return new ReportReviewResponse(
 			review.getId(),
-			review.getUser().getUniversity().getName(),
+			review.getUser().getUniversityName(),
 			review.getContent(),
 			reports.size(),
 			reports.stream().map(SubReportResponse::from).toList()
