@@ -1,6 +1,7 @@
 package com.jjinbbang.server.domain.auth.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +17,7 @@ import com.jjinbbang.server.domain.auth.dto.request.RefreshTokenRequest;
 import com.jjinbbang.server.domain.auth.dto.request.SignupRequest;
 import com.jjinbbang.server.domain.auth.dto.response.LoginResponse;
 import com.jjinbbang.server.domain.auth.dto.response.TokenResponse;
+import com.jjinbbang.server.domain.auth.exception.AuthErrorCode;
 import com.jjinbbang.server.domain.auth.service.AuthService;
 import com.jjinbbang.server.domain.auth.service.TokenService;
 import com.jjinbbang.server.domain.auth.type.ClientType;
@@ -108,10 +110,15 @@ public class AuthController {
 		}
 	}
 
+	/** 쿠키와 본문에 모두 있으면 어느 로그인을 가리키는지 알 수 없으므로, 둘 다 그대로 두고 거절한다. */
 	private static String refreshToken(String cookie, RefreshTokenRequest request) {
-		if (cookie != null) {
-			return cookie;
+		String bodyToken = request == null ? null : request.refreshToken();
+		if (cookie == null) {
+			return bodyToken;
 		}
-		return request == null ? null : request.refreshToken();
+		if (StringUtils.hasText(bodyToken)) {
+			throw AuthErrorCode.MULTIPLE_REFRESH_TOKENS.exception();
+		}
+		return cookie;
 	}
 }

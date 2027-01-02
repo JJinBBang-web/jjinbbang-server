@@ -226,6 +226,26 @@ class AuthFlowTest {
 	}
 
 	@Test
+	@DisplayName("쿠키와 본문으로 리프레시 토큰을 함께 보내면 거절하고 두 로그인을 모두 유지한다")
+	void rejectsCookieAndBodyTogether() throws Exception {
+		// given
+		Cookie webCookie = signUp(read(webLogin(), "$.data.signupToken"), ALL_REQUIRED)
+			.andReturn().getResponse().getCookie(COOKIE);
+		String appToken = read(appLogin(), "$.data.refreshToken");
+
+		// when & then
+		for (String path : List.of("/api/auth/refresh", "/api/auth/logout")) {
+			mockMvc.perform(post(path).cookie(webCookie)
+					.contentType(MediaType.APPLICATION_JSON).content(refreshBody(appToken)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errorCode").value("MULTIPLE_REFRESH_TOKENS"))
+				.andExpect(header().doesNotExist("Set-Cookie"));
+		}
+		mockMvc.perform(post("/api/auth/refresh").cookie(webCookie)).andExpect(status().isOk());
+		refreshByBody(appToken).andExpect(status().isOk());
+	}
+
+	@Test
 	@DisplayName("탈퇴한 회원은 로그인할 수 없고, 가입 도중에 탈퇴해도 막는다")
 	void withdrawnUser() throws Exception {
 		// given
